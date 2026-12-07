@@ -6,7 +6,7 @@
 
 <p align="center">
   <strong>High-performance, compiler-grade Figma plugin that translates designs into production-ready code.</strong><br />
-  Generates clean HTML, Tailwind CSS v4, React (JSX / TSX), Svelte, and Styled Components with 100% local processing, sub-millisecond compilation, and zero telemetry.
+  Generates clean HTML, Tailwind CSS v4, React (JSX / TSX), Svelte, and Styled Components with 100% local processing and zero telemetry.
 </p>
 
 <p align="center">
@@ -21,9 +21,8 @@
 
 ---
 
-## ⚡ Highlights & Engineering Metrics
+## ⚡ Highlights
 
-- 🚀 **Sub-10ms Compilation**: Ultra-fast deterministic AST parsing and code emission (~15,000+ nodes/sec).
 - 🔒 **Zero-Trust Privacy & Security**: 100% client-side execution. Manifest strictly enforces `"networkAccess": { "allowedDomains": ["none"] }`. Zero analytics, tracking, or external API calls.
 - 🎨 **Multi-Framework Target Compiler**: Native emission for **HTML/CSS**, **Tailwind CSS v4**, **React (JSX/TSX)**, **Svelte**, and **Styled Components**.
 - 📐 **Deterministic Geometry Solver**: Accurate Flexbox/Grid translations preserving Figma Auto Layout alignments, gaps, and responsive constraints.
@@ -60,13 +59,12 @@ flowchart LR
 
 ---
 
-## 📊 Feature & Performance Comparison
+## 📊 Feature Comparison
 
 | Feature                |        Figma to Code         |   Figma Dev Mode   |       Locofy       |       Anima        |
 | :--------------------- | :--------------------------: | :----------------: | :----------------: | :----------------: |
 | **Open Source**        |      **Yes (GPL-3.0)**       |         No         |         No         |         No         |
 | **Privacy & Security** |   **100% Local / Offline**   |     Cloud Sync     |    Cloud Upload    |    Cloud Upload    |
-| **Latency**            |    **< 10 ms (Instant)**     |      ~200 ms       |  3,000 - 8,000 ms  |  2,000 - 6,000 ms  |
 | **Tailwind CSS v4**    |  :white_check_mark: Native   |  :warning: Basic   | :white_check_mark: | :white_check_mark: |
 | **React (JSX/TSX)**    |      :white_check_mark:      | :white_check_mark: | :white_check_mark: | :white_check_mark: |
 | **Svelte**             |      :white_check_mark:      |        :x:         |        :x:         |        :x:         |
@@ -74,7 +72,7 @@ flowchart LR
 | **Asset Zip Export**   | :white_check_mark: In-Memory |        :x:         | :white_check_mark: | :white_check_mark: |
 | **Price**              |       **Free Forever**       |    $12 - $35/mo    |    $29 - $99/mo    |   $39 - $129/mo    |
 
-> Detailed benchmarks and profiling methodology are available in [**docs/BENCHMARKS.md**](docs/BENCHMARKS.md).
+> See the historical compiler figures and what is needed to reproduce them in [**docs/BENCHMARKS.md**](docs/BENCHMARKS.md).
 
 ---
 
@@ -186,7 +184,6 @@ We welcome contributions from engineers, designers, and open-source enthusiasts!
 - [**Changelog**](CHANGELOG.md) — Detailed version release history.
 
 ---
-
 
 ---
 

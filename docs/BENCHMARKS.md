@@ -1,12 +1,12 @@
 # Compiler Benchmarks & Performance Analysis
 
-This document outlines the performance benchmarks, compiler latency, and architectural trade-offs of **Figma to Code** compared to existing tools in the design-to-code ecosystem.
+This page records the previously reported compiler timings and the evidence needed to reproduce them.
 
 ---
 
 ## 1. Compiler Throughput & Latency
 
-Benchmarks were recorded on an Apple M-series / AMD Ryzen 9 workstation across varying Figma frame complexities.
+The historical table reported about **1.4–59.4 ms** for parsing and emission across selections of **12–1,150 nodes**. The repository does not contain the original benchmark fixtures, timing harness, raw samples, or exact host and runtime configuration. Treat these figures as historical estimates. Current plugin latency and cross-tool comparisons need fresh measurements.
 
 | Benchmark Scenario                    | Node Count  | AST Parsing (`nodesToJSON`) | Codegen Emission | Total Compile Time | Throughput     |
 | :------------------------------------ | :---------- | :-------------------------- | :--------------- | :----------------- | :------------- |
@@ -15,8 +15,19 @@ Benchmarks were recorded on an Apple M-series / AMD Ryzen 9 workstation across v
 | **Full Landing Page Section**         | 340 nodes   | ~11.5 ms                    | ~6.2 ms          | **~17.7 ms**       | 19,200 nodes/s |
 | **Complex Dashboard Screen**          | 1,150 nodes | ~38.0 ms                    | ~21.4 ms         | **~59.4 ms**       | 19,360 nodes/s |
 
-> [!NOTE]
-> All measurements reflect 100% local, on-device QuickJS + V8 execution without cloud network latency or server round-trips.
+### Verification and future measurements
+
+From the repository root, run the existing compiler fixtures and plugin build:
+
+```sh
+pnpm install --frozen-lockfile
+pnpm --filter backend test
+pnpm build
+```
+
+These commands verify compiler behavior and build the plugin. They do not measure Figma latency or reproduce the table above.
+
+To publish a fresh benchmark, record the commit, the input frames and node counts, the output target, the exact hardware and Figma version, and the warm-up and sampling procedure. Time normalization and emission separately from asset rendering and download preparation. Retain raw samples and report the median and 95th percentile for each input. A comparison with another tool needs matching inputs, targets, and timing boundaries.
 
 ---
 
@@ -26,7 +37,6 @@ Benchmarks were recorded on an Apple M-series / AMD Ryzen 9 workstation across v
 | :---------------------- | :---------------------------------: | :----------------------: | :-------------------: | :-------------------: |
 | **Licensing**           |      **Open Source (GPL-3.0)**      |    Closed / Paid Plan    |     Closed / SaaS     |     Closed / SaaS     |
 | **Privacy / Telemetry** |    **Zero Network (100% Local)**    |   Cloud Sync Required    | Cloud Upload Required | Cloud Upload Required |
-| **Compilation Latency** |        **< 10ms (Instant)**         |        ~100-300ms        |   3,000 - 10,000ms    |    2,000 - 8,000ms    |
 | **Tailwind CSS v4**     |      :white_check_mark: Native      |    :warning: Limited     |  :white_check_mark:   |  :white_check_mark:   |
 | **React (JSX / TSX)**   |      :white_check_mark: Typed       | :white_check_mark: Basic |  :white_check_mark:   |  :white_check_mark:   |
 | **Svelte**              |    :white_check_mark: Scoped CSS    |           :x:            |          :x:          |          :x:          |

@@ -1,5 +1,4 @@
 import {
-  run,
   tailwindMain,
   htmlMain,
   extractProjectImageNodeIds,
@@ -37,6 +36,7 @@ import {
   PluginSettings,
   SettingWillChangeMessage,
 } from "types";
+import { createSelectionRefresh } from "./selectionRefresh";
 
 let userPluginSettings: PluginSettings;
 
@@ -99,67 +99,8 @@ const getUserSettings = async () => {
   return userPluginSettings;
 };
 
-let initialized = false;
-let isLoading = false;
-let isDownloadingProject = false;
-let assetOperations = 0;
-let revision = 0;
-let completedRevision = 0;
-let observedLayerIds = new Set<string>();
-
-async function refreshSelection() {
-  if (
-    !initialized ||
-    isLoading ||
-    isDownloadingProject ||
-    assetOperations ||
-    revision === completedRevision
-  )
-    return;
-
-  isLoading = true;
-  const roots = [...figma.currentPage.selection];
-  const seen = new Set<string>();
-  const stack = [...roots];
-  while (stack.length && seen.size < 4000) {
-    const layer = stack.pop()!;
-    if (seen.has(layer.id)) continue;
-    seen.add(layer.id);
-    if ("children" in layer)
-      for (const child of layer.children) stack.push(child);
-  }
-  for (const root of roots) {
-    for (
-      let node = root.parent;
-      node && node.type !== "PAGE";
-      node = node.parent
-    )
-      seen.add(node.id);
-  }
-  observedLayerIds = seen;
-
-  const current = revision;
-  const isCurrent = () => current === revision;
-  try {
-    await run({ ...userPluginSettings }, isCurrent);
-  } catch (error) {
-    if (isCurrent()) {
-      figma.ui.postMessage({ type: "error", error: errorText(error) });
-    }
-  } finally {
-    completedRevision = current;
-    isLoading = false;
-    void refreshSelection();
-  }
-}
-
 const errorText = (error: unknown) =>
   error instanceof Error ? error.message : String(error);
-
-function queueSelectionRefresh() {
-  revision += 1;
-  void refreshSelection();
-}
 
 function postAssetDownload(
   bytes: Uint8Array,
@@ -473,33 +414,14 @@ const standardMode = async () => {
   console.log("[DEBUG] standardMode - Starting standard mode initialization");
   figma.showUI(__html__, { width: 450, height: 700, themeColors: true });
   let settingsReady: Promise<void> | undefined;
-  figma.on("selectionchange", queueSelectionRefresh);
-  figma.on("currentpagechange", queueSelectionRefresh);
-  // Current-page node events avoid loading unrelated pages solely to refresh the preview.
-  let observedPage = figma.currentPage;
-  const onEdit = ({ nodeChanges }: NodeChangeEvent) => {
-    const selected = new Set(figma.currentPage.selection.map(({ id }) => id));
-    if (!selected.size) return;
-    const affectsSelection = nodeChanges.some(({ node }) => {
-      if (observedLayerIds.has(node.id)) return true;
-      if (node.removed) return false;
-      for (
-        let current: BaseNode | null = node;
-        current;
-        current = current.parent
-      ) {
-        if (selected.has(current.id)) return true;
-      }
-      return false;
-    });
-    if (affectsSelection) queueSelectionRefresh();
-  };
-  observedPage.on("nodechange", onEdit);
-  figma.on("currentpagechange", () => {
-    observedPage.off("nodechange", onEdit);
-    observedPage = figma.currentPage;
-    observedPage.on("nodechange", onEdit);
-  });
+  let initialized = false;
+  let isDownloadingProject = false;
+  let assetOperations = 0;
+  const selectionRefresh = createSelectionRefresh(
+    () => userPluginSettings,
+    () => initialized && !isDownloadingProject && !assetOperations,
+  );
+  selectionRefresh.listen();
 
   figma.ui.onmessage = async (msg) => {
     if (!msg || typeof msg.type !== "string") return;
@@ -516,14 +438,14 @@ const standardMode = async () => {
         .then(() => {
           initialized = true;
           postSettingsChanged(userPluginSettings);
-          queueSelectionRefresh();
+          selectionRefresh.queue();
         });
       await settingsReady;
       return;
     }
     if (!initialized) return;
     if (msg.type === "download-project") {
-      if (isLoading || assetOperations) {
+      if (selectionRefresh.isLoading || assetOperations) {
         figma.ui.postMessage({
           type: "project-download-error",
           error: "Please wait for the current conversion to finish.",
@@ -559,13 +481,17 @@ const standardMode = async () => {
         });
       } finally {
         isDownloadingProject = false;
-        void refreshSelection();
+        void selectionRefresh.refresh();
       }
     } else if (
       msg.type === "export-single-asset" ||
       msg.type === "export-multiple-assets"
     ) {
-      if (assetOperations || isDownloadingProject || isLoading) {
+      if (
+        assetOperations ||
+        isDownloadingProject ||
+        selectionRefresh.isLoading
+      ) {
         figma.ui.postMessage({
           type: "asset-export-error",
           error: "Wait for the current conversion or export to finish.",
@@ -627,7 +553,7 @@ const standardMode = async () => {
         });
       } finally {
         assetOperations -= 1;
-        void refreshSelection();
+        void selectionRefresh.refresh();
       }
     } else if (msg.type === "pluginSettingWillChange") {
       const { key, value } = msg as SettingWillChangeMessage<unknown>;
@@ -648,7 +574,7 @@ const standardMode = async () => {
       void figma.clientStorage
         .setAsync("userPluginSettings", userPluginSettings)
         .catch(console.error);
-      queueSelectionRefresh();
+      selectionRefresh.queue();
     } else if (msg.type === "get-selection-json") {
       console.log("[DEBUG] get-selection-json message received");
 
